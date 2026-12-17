@@ -53,10 +53,6 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _KeijiroAtlasV: 1
-    - _KeijiroSpeed: 1.0
-    - _KeijiroDensity: 0.9548
-    - _KeijiroMode: 1
     - AUDIO_REACTIVE: 0
     - SHADER_SCRIPTING: 0
     - _AO: 0

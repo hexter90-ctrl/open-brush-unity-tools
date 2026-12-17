@@ -27,6 +27,10 @@ Properties {
   _Dissolve ("Dissolve", Range(0, 1)) = 1
 	_ClipStart("Clip Start", Float) = 0
 	_ClipEnd("Clip End", Float) = -1
+	_KeijiroMode("Keijiro Mode", Float) = 0
+	_KeijiroDensity("Keijiro Density", Float) = 1
+	_KeijiroSpeed("Keijiro Speed", Float) = 1
+	_KeijiroAtlasV("Keijiro Atlas V", Float) = 1
 }
 
 Category {
@@ -51,6 +55,11 @@ Category {
 
       #include "UnityCG.cginc"
       #include "Packages/com.icosa.open-brush-unity-tools/Runtime/Shaders/Include/Brush.cginc"
+      uniform float _KeijiroMode;
+      uniform float _KeijiroDensity;
+      uniform float _KeijiroSpeed;
+      uniform float _KeijiroAtlasV;
+      #include "Packages/com.icosa.open-brush-unity-tools/Runtime/Shaders/Include/KeijiroEffect.cginc"
       #include "Packages/com.icosa.open-brush-unity-tools/Runtime/Shaders/Include/Hdr.cginc"
       #include "Packages/com.icosa.open-brush-unity-tools/Runtime/Shaders/Include/MobileSelection.cginc"
 
@@ -70,7 +79,7 @@ Category {
         float4 vertex : POSITION;
         fixed4 color : COLOR;
         float3 normal : NORMAL;
-        float3 texcoord : TEXCOORD0;
+        float4 texcoord : TEXCOORD0;
         uint id : SV_VertexID;
 
         UNITY_VERTEX_INPUT_INSTANCE_ID
@@ -103,6 +112,7 @@ Category {
             saturate((1.0 - smoothstep(0, .3, v.texcoord.x)) * v.texcoord.z);
         v.vertex.xyz += displacement;
 #endif
+        v.vertex.xyz = KeijiroVertex(v.vertex.xyz, v.texcoord, v.normal);
         o.pos = UnityObjectToClipPos(v.vertex);
         o.id = (float2)v.id;
         return o;
@@ -110,6 +120,7 @@ Category {
 
       fixed4 frag (v2f i) : COLOR
       {
+        KeijiroDiscard(i.texcoord.xy);
         #ifdef SHADER_SCRIPTING_ON
         if (_ClipEnd > 0 && !(i.id.x > _ClipStart && i.id.x < _ClipEnd)) discard;
         if (_Dissolve < 1 && Dither8x8(i.pos.xy) >= _Dissolve) discard;

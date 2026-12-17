@@ -21,11 +21,20 @@ Properties {
   _Dissolve("Dissolve", Range(0,1)) = 1
 	_ClipStart("Clip Start", Float) = 0
 	_ClipEnd("Clip End", Float) = -1
+	_KeijiroMode("Keijiro Mode", Float) = 0
+	_KeijiroDensity("Keijiro Density", Float) = 1
+	_KeijiroSpeed("Keijiro Speed", Float) = 1
+	_KeijiroAtlasV("Keijiro Atlas V", Float) = 1
 }
 
 CGINCLUDE
   #include "UnityCG.cginc"
   #include "Packages/com.icosa.open-brush-unity-tools/Runtime/Shaders/Include/Brush.cginc"
+  uniform float _KeijiroMode;
+  uniform float _KeijiroDensity;
+  uniform float _KeijiroSpeed;
+  uniform float _KeijiroAtlasV;
+  #include "Packages/com.icosa.open-brush-unity-tools/Runtime/Shaders/Include/KeijiroEffect.cginc"
   #include "Packages/com.icosa.open-brush-unity-tools/Runtime/Shaders/ThirdParty/Noise.cginc"
   #include "Packages/com.icosa.open-brush-unity-tools/Runtime/Shaders/Include/MobileSelection.cginc"
   #pragma multi_compile __ AUDIO_REACTIVE
@@ -45,7 +54,7 @@ CGINCLUDE
     float4 vertex : POSITION;
     fixed4 color : COLOR;
     float3 normal : NORMAL;
-    float3 texcoord : TEXCOORD0;
+    float4 texcoord : TEXCOORD0;
     uint id : SV_VertexID;
 
     UNITY_VERTEX_INPUT_INSTANCE_ID
@@ -88,6 +97,8 @@ CGINCLUDE
 
     // Technically these are not yet in NDC because they haven't been divided by W, so their
     // range is currently [-W, W].
+    v.vertex.xyz = KeijiroVertex(v.vertex.xyz, v.texcoord, v.normal);
+    float keijiroVis = (_KeijiroMode > 0.5 && _KeijiroMode < 1.5) ? 1.0 - KeijiroPulseAmount(v.texcoord.x) : 1.0;
     o.pos = UnityObjectToClipPos(float4(v.vertex.xyz + v.normal.xyz * bulge, v.vertex.w));
     float4 outline_NDC = UnityObjectToClipPos(float4(v.vertex.xyz + v.normal.xyz * inflate, v.vertex.w));
 
@@ -105,11 +116,11 @@ CGINCLUDE
     // component so both sides of the += operator below are in the same space. Also note
     // that the w component is a function of depth, so modifying X and Y independent of Z
     // should mean that the original w value remains valid.
-    o.pos.xyz += float3(disp.xy * mag, disp.z) * o.pos.w * outlineEnabled;
+    o.pos.xyz += float3(disp.xy * mag, disp.z) * o.pos.w * outlineEnabled * keijiroVis;
 
     // Push Z back to avoid z-fighting when scaled very small. This is not legit,
     // mathematically speaking and likely causes crazy surface derivitives.
-    o.pos.z -= disp.z * o.pos.w * outlineEnabled;
+    o.pos.z -= disp.z * o.pos.w * outlineEnabled * keijiroVis;
 
     o.color = v.color;
     o.color.a = 1;
@@ -135,6 +146,7 @@ CGINCLUDE
 
   fixed4 fragBlack (v2f i) : SV_Target
   {
+    KeijiroDiscard(i.texcoord.xy);
     #ifdef SHADER_SCRIPTING_ON
     if (_ClipEnd > 0 && !(i.id.x > _ClipStart && i.id.x < _ClipEnd)) discard;
     if (_Dissolve < 1 && Dither8x8(i.pos.xy) >= _Dissolve) discard;
@@ -148,6 +160,7 @@ CGINCLUDE
 
   fixed4 fragColor (v2f i) : SV_Target
   {
+    KeijiroDiscard(i.texcoord.xy);
     #ifdef SHADER_SCRIPTING_ON
     if (_ClipEnd > 0 && !(i.id.x > _ClipStart && i.id.x < _ClipEnd)) discard;
     if (_Dissolve < 1 && Dither8x8(i.pos.xy) >= _Dissolve) discard;

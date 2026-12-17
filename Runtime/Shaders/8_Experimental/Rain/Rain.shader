@@ -28,6 +28,10 @@ Properties {
   _Dissolve ("Dissolve", Range(0, 1)) = 1
   _ClipStart("Clip Start", Float) = 0
   _ClipEnd("Clip End", Float) = -1
+  _KeijiroMode("Keijiro Mode", Float) = 0
+  _KeijiroDensity("Keijiro Density", Float) = 1
+  _KeijiroSpeed("Keijiro Speed", Float) = 1
+  _KeijiroAtlasV("Keijiro Atlas V", Float) = 1
 }
 
 Category {
@@ -53,6 +57,11 @@ Category {
 
 			#include "UnityCG.cginc"
             #include "Packages/com.icosa.open-brush-unity-tools/Runtime/Shaders/Include/Brush.cginc"
+            uniform float _KeijiroMode;
+            uniform float _KeijiroDensity;
+            uniform float _KeijiroSpeed;
+            uniform float _KeijiroAtlasV;
+            #include "Packages/com.icosa.open-brush-unity-tools/Runtime/Shaders/Include/KeijiroEffect.cginc"
 			#include "Packages/com.icosa.open-brush-unity-tools/Runtime/Shaders/Include/Hdr.cginc"
 
 			sampler2D _MainTex;
@@ -107,6 +116,7 @@ Category {
 				float radius = v.texcoord.z;
 				v.vertex.xyz += v.normal.xyz * _Bulge * radius;
 
+				v.vertex.xyz = KeijiroVertex(v.vertex.xyz, v.texcoord, v.normal);
 				o.worldPos = mul(unity_ObjectToWorld, v.vertex);
 				o.vertex = UnityObjectToClipPos(v.vertex);
 				o.texcoord = TRANSFORM_TEX(v.texcoord,_MainTex);
@@ -124,6 +134,7 @@ Category {
 			// Input color is srgb
 			fixed4 frag (v2f i) : COLOR
 			{
+				KeijiroDiscard(i.texcoord.xy);
 				#ifdef SHADER_SCRIPTING_ON
 				if (_ClipEnd > 0 && !(i.id.x > _ClipStart && i.id.x < _ClipEnd)) discard;
                 if (_Dissolve < 1 && Dither8x8(i.vertex.xy) >= _Dissolve) discard;

@@ -17,6 +17,10 @@ Properties {
   _Dissolve("Dissolve", Range(0,1)) = 1
   _ClipStart("Clip Start", Float) = 0
   _ClipEnd("Clip End", Float) = -1
+  _KeijiroMode("Keijiro Mode", Float) = 0
+  _KeijiroDensity("Keijiro Density", Float) = 1
+  _KeijiroSpeed("Keijiro Speed", Float) = 1
+  _KeijiroAtlasV("Keijiro Atlas V", Float) = 1
 }
 
 Category {
@@ -39,6 +43,11 @@ Category {
 
       #include "UnityCG.cginc"
       #include "Packages/com.icosa.open-brush-unity-tools/Runtime/Shaders/Include/Brush.cginc"
+      uniform float _KeijiroMode;
+      uniform float _KeijiroDensity;
+      uniform float _KeijiroSpeed;
+      uniform float _KeijiroAtlasV;
+      #include "Packages/com.icosa.open-brush-unity-tools/Runtime/Shaders/Include/KeijiroEffect.cginc"
       #include "Packages/com.icosa.open-brush-unity-tools/Runtime/Shaders/Include/Hdr.cginc"
       #include "Packages/com.icosa.open-brush-unity-tools/Runtime/Shaders/Include/MobileSelection.cginc"
 
@@ -50,8 +59,9 @@ Category {
 
       struct appdata_t {
         float4 vertex : POSITION;
+        float3 normal : NORMAL;
         fixed4 color : COLOR;
-        float2 texcoord0 : TEXCOORD0;
+        float4 texcoord0 : TEXCOORD0;
         float3 texcoord1 : TEXCOORD1; //per vert offset vector
         uint id : SV_VertexID;
 
@@ -85,9 +95,10 @@ Category {
         float envelope = sin(v.texcoord0.x * 3.14159);
         float widthMultiplier = 1 - envelope;
         v.vertex.xyz += -v.texcoord1 * widthMultiplier;
+        v.vertex.xyz = KeijiroVertex(v.vertex.xyz, v.texcoord0, v.normal);
         o.pos = UnityObjectToClipPos(v.vertex);
         o.color = TbVertToNative(v.color);
-        o.texcoord = v.texcoord0;
+        o.texcoord = v.texcoord0.xy;
         o.id = (float2)v.id;
         UNITY_TRANSFER_FOG(o, o.pos);
         return o;
@@ -95,6 +106,7 @@ Category {
 
       fixed4 frag (v2f i) : COLOR
       {
+        KeijiroDiscard(i.texcoord.xy);
         #ifdef SHADER_SCRIPTING_ON
         if (_ClipEnd > 0 && !(i.id.x > _ClipStart && i.id.x < _ClipEnd)) discard;
         if (_Dissolve < 1 && Dither8x8(i.pos.xy) >= _Dissolve) discard;

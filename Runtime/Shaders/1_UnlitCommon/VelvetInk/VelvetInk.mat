@@ -23,5 +23,9 @@ Material:
         m_Texture: {fileID: 2800000, guid: 23f34828bab17994180c05cba4679802, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
-    m_Floats: []
+    m_Floats:
+  - _KeijiroAtlasV: 4
+  - _KeijiroSpeed: 0.7
+  - _KeijiroDensity: 4.0
+  - _KeijiroMode: 2
     m_Colors: []

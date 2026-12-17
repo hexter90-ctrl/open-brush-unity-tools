@@ -28,6 +28,10 @@ Properties {
     _Dissolve("Dissolve", Range(0, 1)) = 1
 	_ClipStart("Clip Start", Float) = 0
 	_ClipEnd("Clip End", Float) = -1
+	_KeijiroMode("Keijiro Mode", Float) = 0
+	_KeijiroDensity("Keijiro Density", Float) = 1
+	_KeijiroSpeed("Keijiro Speed", Float) = 1
+	_KeijiroAtlasV("Keijiro Atlas V", Float) = 1
 }
 
 Category {
@@ -53,6 +57,11 @@ Category {
 
       #include "UnityCG.cginc"
       #include "Packages/com.icosa.open-brush-unity-tools/Runtime/Shaders/Include/Brush.cginc"
+      uniform float _KeijiroMode;
+      uniform float _KeijiroDensity;
+      uniform float _KeijiroSpeed;
+      uniform float _KeijiroAtlasV;
+      #include "Packages/com.icosa.open-brush-unity-tools/Runtime/Shaders/Include/KeijiroEffect.cginc"
       #include "Packages/com.icosa.open-brush-unity-tools/Runtime/Shaders/Include/Hdr.cginc"
       #include "Packages/com.icosa.open-brush-unity-tools/Runtime/Shaders/Include/MobileSelection.cginc"
 
@@ -63,9 +72,9 @@ Category {
         fixed4 color : COLOR;
         float3 normal : NORMAL;
 #if SHADER_TARGET >= 40
-        centroid float2 texcoord : TEXCOORD0;
+        centroid float4 texcoord : TEXCOORD0;
 #else
-        float2 texcoord : TEXCOORD0;
+        float4 texcoord : TEXCOORD0;
 #endif
         float3 worldPos : TEXCOORD1;
         uint id : SV_VertexID;
@@ -109,6 +118,7 @@ Category {
 
         o.texcoord = TRANSFORM_TEX(v.texcoord,_MainTex);
         o.color = bloomColor(v.color, _EmissionGain);
+        v.vertex.xyz = KeijiroVertex(v.vertex.xyz, v.texcoord, v.normal);
         o.pos = UnityObjectToClipPos(v.vertex);
         o.worldPos = mul(unity_ObjectToWorld, v.vertex);
         o.id = (float2)v.id;
@@ -118,6 +128,7 @@ Category {
       // Note: input color is srgb
       fixed4 frag (v2f i) : COLOR
       {
+        KeijiroDiscard(i.texcoord.xy);
         #ifdef SHADER_SCRIPTING_ON
         if (_ClipEnd > 0 && !(i.id.x > _ClipStart && i.id.x < _ClipEnd)) discard;
         // It's hard to get alpha curves right so use dithering for hdr shaders

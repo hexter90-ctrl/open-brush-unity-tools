@@ -21,6 +21,10 @@ Shader "Brush/Special/CelVinyl" {
     _Dissolve ("Dissolve", Range(0, 1)) = 1
   	_ClipStart("Clip Start", Float) = 0
 	  _ClipEnd("Clip End", Float) = -1
+	  _KeijiroMode("Keijiro Mode", Float) = 0
+	  _KeijiroDensity("Keijiro Density", Float) = 1
+	  _KeijiroSpeed("Keijiro Speed", Float) = 1
+	  _KeijiroAtlasV("Keijiro Atlas V", Float) = 1
   }
 
   SubShader{
@@ -38,6 +42,11 @@ Shader "Brush/Special/CelVinyl" {
         #pragma multi_compile_fog
         #pragma multi_compile __ SELECTION_ON
         #include "Packages/com.icosa.open-brush-unity-tools/Runtime/Shaders/Include/Brush.cginc"
+        uniform float _KeijiroMode;
+        uniform float _KeijiroDensity;
+        uniform float _KeijiroSpeed;
+        uniform float _KeijiroAtlasV;
+        #include "Packages/com.icosa.open-brush-unity-tools/Runtime/Shaders/Include/KeijiroEffect.cginc"
         #include "UnityCG.cginc"
         #include "Packages/com.icosa.open-brush-unity-tools/Runtime/Shaders/Include/MobileSelection.cginc"
         #pragma target 3.0
@@ -53,7 +62,8 @@ Shader "Brush/Special/CelVinyl" {
 
         struct appdata_t {
             float4 vertex : POSITION;
-            float2 texcoord : TEXCOORD0;
+            float3 normal : NORMAL;
+            float4 texcoord : TEXCOORD0;
             float4 color : COLOR;
             uint id : SV_VertexID;
 
@@ -80,8 +90,9 @@ Shader "Brush/Special/CelVinyl" {
           UNITY_INITIALIZE_OUTPUT(v2f, o);
           UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
 
+          v.vertex.xyz = KeijiroVertex(v.vertex.xyz, v.texcoord, v.normal);
           o.pos = UnityObjectToClipPos(v.vertex);
-          o.texcoord = v.texcoord;
+          o.texcoord = v.texcoord.xy;
           o.color = TbVertToNative(v.color);
           o.id = (float2)v.id;
           UNITY_TRANSFER_FOG(o, o.pos);
@@ -90,6 +101,7 @@ Shader "Brush/Special/CelVinyl" {
 
         fixed4 frag (v2f i) : COLOR
         {
+          KeijiroDiscard(i.texcoord.xy);
           #ifdef SHADER_SCRIPTING_ON
           if (_ClipEnd > 0 && !(i.id.x > _ClipStart && i.id.x < _ClipEnd)) discard;
           if (_Dissolve < 1 && Dither8x8(i.pos.xy) >= _Dissolve) discard;

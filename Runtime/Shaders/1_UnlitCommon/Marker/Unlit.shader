@@ -20,19 +20,12 @@ Properties {
 
     _Dissolve("Dissolve", Range(0,1)) = 1
 
-    // Pulse travelling along the drawn direction (texcoord.x is the
-    // length-direction coordinate). Density is pulses per UV unit,
-    // Speed is pulse cycles per second (negative reverses), Width and
-    // Softness are fractions of one pulse period. Strength 0 disables;
-    // this shader is shared, so only materials that opt in show it.
-    _PulseDensity("Pulse Density", Float) = 1
-    _PulseSpeed("Pulse Speed", Float) = 0.5
-    _PulseWidth("Pulse Width", Range(0,1)) = 0.18
-    _PulseSoftness("Pulse Softness", Range(0,1)) = 0.12
-    _PulseStrength("Pulse Strength", Float) = 0
-    _PulseColor("Pulse Color", Color) = (1,1,1,1)
 	_ClipStart("Clip Start", Float) = 0
 	_ClipEnd("Clip End", Float) = -1
+	_KeijiroMode("Keijiro Mode", Float) = 0
+	_KeijiroDensity("Keijiro Density", Float) = 1
+	_KeijiroSpeed("Keijiro Speed", Float) = 1
+	_KeijiroAtlasV("Keijiro Atlas V", Float) = 1
 }
 
 SubShader {
@@ -49,17 +42,16 @@ SubShader {
         #pragma multi_compile_fog
         #pragma multi_compile __ SELECTION_ON
         #include "Packages/com.icosa.open-brush-unity-tools/Runtime/Shaders/Include/Brush.cginc"
+        uniform float _KeijiroMode;
+        uniform float _KeijiroDensity;
+        uniform float _KeijiroSpeed;
+        uniform float _KeijiroAtlasV;
+        #include "Packages/com.icosa.open-brush-unity-tools/Runtime/Shaders/Include/KeijiroEffect.cginc"
         #include "UnityCG.cginc"
         #include "Packages/com.icosa.open-brush-unity-tools/Runtime/Shaders/Include/MobileSelection.cginc"
 
         sampler2D _MainTex;
         float _Cutoff;
-        float _PulseDensity;
-        float _PulseSpeed;
-        float _PulseWidth;
-        float _PulseSoftness;
-        float _PulseStrength;
-        float4 _PulseColor;
 
   	    uniform half _ClipStart;
         uniform half _ClipEnd;
@@ -67,7 +59,8 @@ SubShader {
 
         struct appdata_t {
             float4 vertex : POSITION;
-            float2 texcoord : TEXCOORD0;
+            float3 normal : NORMAL;
+            float4 texcoord : TEXCOORD0;
             float4 color : COLOR;
             uint id : SV_VertexID;
 
@@ -94,8 +87,9 @@ SubShader {
             UNITY_INITIALIZE_OUTPUT(v2f, o);
             UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
 
+            v.vertex.xyz = KeijiroVertex(v.vertex.xyz, v.texcoord, v.normal);
             o.pos = UnityObjectToClipPos(v.vertex);
-            o.texcoord = v.texcoord;
+            o.texcoord = v.texcoord.xy;
             o.id = (float2)v.id;
             o.color = TbVertToNative(v.color);
             UNITY_TRANSFER_FOG(o, o.pos);
@@ -104,6 +98,7 @@ SubShader {
 
         fixed4 frag (v2f i) : COLOR
         {
+            KeijiroDiscard(i.texcoord.xy);
             #ifdef SHADER_SCRIPTING_ON
             if (_ClipEnd > 0 && !(i.id.x > _ClipStart && i.id.x < _ClipEnd)) discard;
             if (_Dissolve < 1 && Dither8x8(i.pos.xy) >= _Dissolve) discard;
@@ -117,15 +112,6 @@ SubShader {
             }
             c.a = 1;
             FRAG_MOBILESELECT(c)
-            float pulsePhase = frac(i.texcoord.x * _PulseDensity
-                                    - _Time.y * _PulseSpeed);
-            float pulseDist = abs(pulsePhase - 0.5);
-            float pulseHalfWidth = _PulseWidth * 0.5;
-            float pulseAmount = 1.0 - smoothstep(
-                pulseHalfWidth,
-                pulseHalfWidth + max(_PulseSoftness, 0.001),
-                pulseDist);
-            c.rgb += _PulseColor.rgb * (pulseAmount * _PulseStrength);
             return c;
         }
 

@@ -61,6 +61,10 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _KeijiroAtlasV: 4
+    - _KeijiroSpeed: 0.7
+    - _KeijiroDensity: 4.0
+    - _KeijiroMode: 2
     - _AO: 1
     - _Alpha_Cutoff: 0.3
     - _BUILTIN_QueueControl: 0

@@ -29,6 +29,10 @@ Properties {
 
   // Mesh layout selection, set per material by OpenBrushImportPlugin on import.
   _ISBAKEDEXPORT("Is Baked Export", Float) = 0
+	_KeijiroMode("Keijiro Mode", Float) = 0
+	_KeijiroDensity("Keijiro Density", Float) = 1
+	_KeijiroSpeed("Keijiro Speed", Float) = 1
+	_KeijiroAtlasV("Keijiro Atlas V", Float) = 1
 }
 
 CGINCLUDE
@@ -36,6 +40,11 @@ CGINCLUDE
   #pragma multi_compile_local __ _ISBAKEDEXPORT
   #include "UnityCG.cginc"
   #include "Packages/com.icosa.open-brush-unity-tools/Runtime/Shaders/Include/Brush.cginc"
+  uniform float _KeijiroMode;
+  uniform float _KeijiroDensity;
+  uniform float _KeijiroSpeed;
+  uniform float _KeijiroAtlasV;
+  #include "Packages/com.icosa.open-brush-unity-tools/Runtime/Shaders/Include/KeijiroEffect.cginc"
 
   #include "Packages/com.icosa.open-brush-unity-tools/Runtime/Shaders/Include/Hdr.cginc"
   #include "Packages/com.icosa.open-brush-unity-tools/Runtime/Shaders/ThirdParty/Noise.cginc"
@@ -52,7 +61,7 @@ CGINCLUDE
     fixed4 color : COLOR;
     float3 normal : NORMAL;
     float3 tangent : TANGENT;
-    float2 texcoord0 : TEXCOORD0;
+    float4 texcoord0 : TEXCOORD0;
     float3 texcoord1 : TEXCOORD1;
 #ifdef _ISBAKEDEXPORT
     // Baked exports put (midpointPos.z, widthiness) here.
@@ -177,6 +186,7 @@ CGINCLUDE
     positionOS += disp * _DisplacementIntensity * envelopePow;
 #endif
 
+    positionOS = KeijiroVertex(positionOS, v.texcoord0, v.normal);
     o.vertex = UnityObjectToClipPos(positionOS);
     // TODO(b/123094204) bloom is turned off on mobile as it completely broke the shader
     // for still-unknown reasons.
@@ -185,7 +195,7 @@ CGINCLUDE
 #else
     o.color = v.color;
 #endif
-    o.texcoord = v.texcoord0;
+    o.texcoord = v.texcoord0.xy;
     o.id = (float2)v.id;
     return o;
   }
@@ -208,6 +218,7 @@ CGINCLUDE
   // Input color is srgb
   fixed4 frag (v2f i) : COLOR
   {
+    KeijiroDiscard(i.texcoord.xy);
     #ifdef SHADER_SCRIPTING_ON
     if (_ClipEnd > 0 && !(i.id.x > _ClipStart && i.id.x < _ClipEnd)) discard;
     // It's hard to get alpha curves right so use dithering for hdr shaders

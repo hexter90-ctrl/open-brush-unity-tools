@@ -30,6 +30,10 @@ Properties {
     _Dissolve("Dissolve", Range(0, 1)) = 1
 	_ClipStart("Clip Start", Float) = 0
 	_ClipEnd("Clip End", Float) = -1
+	_KeijiroMode("Keijiro Mode", Float) = 0
+	_KeijiroDensity("Keijiro Density", Float) = 1
+	_KeijiroSpeed("Keijiro Speed", Float) = 1
+	_KeijiroAtlasV("Keijiro Atlas V", Float) = 1
 }
 
 Category {
@@ -55,6 +59,11 @@ Category {
 
 			#include "UnityCG.cginc"
             #include "Packages/com.icosa.open-brush-unity-tools/Runtime/Shaders/Include/Brush.cginc"
+            uniform float _KeijiroMode;
+            uniform float _KeijiroDensity;
+            uniform float _KeijiroSpeed;
+            uniform float _KeijiroAtlasV;
+            #include "Packages/com.icosa.open-brush-unity-tools/Runtime/Shaders/Include/KeijiroEffect.cginc"
 			#include "Packages/com.icosa.open-brush-unity-tools/Runtime/Shaders/Include/Hdr.cginc"
 
 			sampler2D _MainTex;
@@ -63,7 +72,7 @@ Category {
 				float4 vertex : POSITION;
 				fixed4 color : COLOR;
 				float3 normal : NORMAL;
-				float2 texcoord : TEXCOORD0;
+				float4 texcoord : TEXCOORD0;
                 uint id : SV_VertexID;
 
 				UNITY_VERTEX_INPUT_INSTANCE_ID
@@ -112,6 +121,7 @@ Category {
 				// Fractional powers require non-negative UVs in runtime and exported meshes.
 				float displacement = pow(max(v.texcoord.x, 0.0), _DisplacementExponent);
 				v.vertex.xyz += v.normal * displacement * _DisplacementAmount;
+				v.vertex.xyz = KeijiroVertex(v.vertex.xyz, v.texcoord, v.normal);
 				o.vertex = UnityObjectToClipPos(v.vertex);
 				o.texcoord = TRANSFORM_TEX(v.texcoord,_MainTex);
 				o.color = TbVertToNative(v.color);
@@ -127,6 +137,7 @@ Category {
 
 			fixed4 frag (v2f i) : COLOR
 			{
+				KeijiroDiscard(i.texcoord.xy);
 				#ifdef SHADER_SCRIPTING_ON
                 if (_ClipEnd > 0 && !(i.id.x > _ClipStart && i.id.x < _ClipEnd)) discard;
                 if (_Dissolve < 1 && Dither8x8(i.vertex.xy) >= _Dissolve) discard;

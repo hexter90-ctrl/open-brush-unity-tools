@@ -19,6 +19,18 @@ Properties {
     _Cutoff ("Alpha cutoff", Range(0,1)) = 0.5
 
     _Dissolve("Dissolve", Range(0,1)) = 1
+
+    // Pulse travelling along the drawn direction (texcoord.x is the
+    // length-direction coordinate). Density is pulses per UV unit,
+    // Speed is pulse cycles per second (negative reverses), Width and
+    // Softness are fractions of one pulse period. Strength 0 disables;
+    // this shader is shared, so only materials that opt in show it.
+    _PulseDensity("Pulse Density", Float) = 1
+    _PulseSpeed("Pulse Speed", Float) = 0.5
+    _PulseWidth("Pulse Width", Range(0,1)) = 0.18
+    _PulseSoftness("Pulse Softness", Range(0,1)) = 0.12
+    _PulseStrength("Pulse Strength", Float) = 0
+    _PulseColor("Pulse Color", Color) = (1,1,1,1)
 	_ClipStart("Clip Start", Float) = 0
 	_ClipEnd("Clip End", Float) = -1
 }
@@ -42,6 +54,12 @@ SubShader {
 
         sampler2D _MainTex;
         float _Cutoff;
+        float _PulseDensity;
+        float _PulseSpeed;
+        float _PulseWidth;
+        float _PulseSoftness;
+        float _PulseStrength;
+        float4 _PulseColor;
 
   	    uniform half _ClipStart;
         uniform half _ClipEnd;
@@ -99,6 +117,15 @@ SubShader {
             }
             c.a = 1;
             FRAG_MOBILESELECT(c)
+            float pulsePhase = frac(i.texcoord.x * _PulseDensity
+                                    - _Time.y * _PulseSpeed);
+            float pulseDist = abs(pulsePhase - 0.5);
+            float pulseHalfWidth = _PulseWidth * 0.5;
+            float pulseAmount = 1.0 - smoothstep(
+                pulseHalfWidth,
+                pulseHalfWidth + max(_PulseSoftness, 0.001),
+                pulseDist);
+            c.rgb += _PulseColor.rgb * (pulseAmount * _PulseStrength);
             return c;
         }
 

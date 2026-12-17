@@ -52,6 +52,11 @@ Material:
     - _Alpha_Cutoff: 0.5
     - _BUILTIN_QueueControl: 0
     - _BUILTIN_QueueOffset: 0
+    - _PulseDensity: 0.6
+    - _PulseSoftness: 0.12
+    - _PulseSpeed: 0.5
+    - _PulseStrength: 1
+    - _PulseWidth: 0.18
     - _QueueControl: 0
     - _QueueOffset: 0
     - _Shininess: 0
@@ -59,6 +64,7 @@ Material:
     m_Colors:
     - _Base: {r: 1, g: 1, b: 1, a: 0}
     - _Offset: {r: 0, g: 0, b: 0, a: 0}
+    - _PulseColor: {r: 1, g: 1, b: 1, a: 1}
     - _Specular: {r: 0, g: 0, b: 0, a: 0}
     - _Tiling: {r: 1, g: 1, b: 0, a: 0}
   m_BuildTextureStacks: []

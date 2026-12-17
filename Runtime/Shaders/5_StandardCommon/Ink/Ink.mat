@@ -82,10 +82,16 @@ Material:
     - _QueueOffset: 0
     - _Shininess: 0.4
     - _shininess: 0.263
+    - _PulseDensity: 6
+    - _PulseSoftness: 0.12
+    - _PulseSpeed: 0.5
+    - _PulseStrength: 1
+    - _PulseWidth: 0.18
     - _test: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
     - _MainColor: {r: 1, g: 1, b: 1, a: 1}
+    - _PulseColor: {r: 1, g: 1, b: 1, a: 1}
     - _SpecColor: {r: 0.23529413, g: 0.23529413, b: 0.23529413, a: 1}
     - _Specular_Color: {r: 0.23529407, g: 0.23529407, b: 0.23529407, a: 1}
     - __SpecColor: {r: 0.2352941, g: 0.2352941, b: 0.2352941, a: 1}
